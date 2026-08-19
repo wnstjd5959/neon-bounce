@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>물때길 · 해루질 가이드맵 (강원 베타)</title>
+<meta name="description" content="강원 동해안 해루질 가이드맵 목업. 물때 등고선, 어촌계 구역, 기상 연동.">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ─────────────────────────────────────────────── 헤더 -->
+  <header>
+    <div class="brand">
+      <span class="logo">물때길</span>
+      <span class="beta">강원 BETA</span>
+    </div>
+
+    <div class="ctl">
+      <label>지역</label>
+      <select id="sigunguSel"></select>
+    </div>
+
+    <div class="ctl">
+      <label>날짜</label>
+      <input type="date" id="dateInput">
+    </div>
+
+    <div class="head-sp"></div>
+
+    <div class="src-badge">
+      <span class="dot"></span>
+      <span id="srcLabel">데이터 소스</span>
+    </div>
+  </header>
+
+  <!-- ─────────────────────────────────────────────── 사이드바 -->
+  <aside id="side">
+
+    <div class="card">
+      <h3>오늘의 물때</h3>
+      <div class="tide-head">
+        <div class="mul-badge">
+          <div class="n" id="mulName">–</div>
+          <div class="s" id="mulSub">–</div>
+        </div>
+        <div class="tide-meta">
+          <div class="row"><span>음력</span><b id="lunar">–</b></div>
+          <div class="row"><span>조차</span><b id="rangeInfo">–</b></div>
+          <div class="row"><span>일출/일몰</span><b id="sunInfo">–</b></div>
+          <div class="row"><span>달</span><b id="moonInfo" style="font-size:11px">–</b></div>
+        </div>
+      </div>
+      <div class="hl-list" id="hlList"></div>
+    </div>
+
+    <div class="card">
+      <h3>기상 <span class="tag" id="wxRef">–</span></h3>
+      <div class="wx-grid" id="wxGrid"></div>
+    </div>
+
+    <div class="card">
+      <h3>포인트 <span class="tag" id="spotCount">–</span></h3>
+      <div id="spotList"></div>
+      <div style="font-size:10px;color:var(--txt-3);margin-top:6px;line-height:1.6">
+        현재 시각 기준 해루질 지수 순 정렬. 클릭 → 지도 이동, 더블클릭(지도 핀) → 포인트 뷰
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>추천 코스</h3>
+      <div id="courseList"></div>
+    </div>
+
+    <div class="card" style="border-color:rgba(255,176,32,.35)">
+      <h3 style="color:var(--amber)">⚠ 베타 고지</h3>
+      <div style="font-size:11px;color:var(--txt-2);line-height:1.7">
+        모든 좌표·어촌계 구역·금어기 표기는 <b>UI 검증용 목업</b>이다.<br>
+        마을어업권 구역 내 무단 채취는 수산업법 위반이며,
+        실제 조업 전 반드시 관할 지자체·어촌계에 확인해야 한다.
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- ─────────────────────────────────────────────── 지도 -->
+  <section id="map">
+    <canvas id="mapCanvas"></canvas>
+
+    <div class="map-tabs">
+      <button data-mode="wide" class="on">광역 뷰</button>
+      <button data-mode="local">포인트 뷰</button>
+    </div>
+
+    <div class="layers" id="layerBox">
+      <div class="ttl" id="layerToggle">레이어</div>
+      <div class="panel">
+      <label><input type="checkbox" data-layer="contour" checked> 등심선(수심)</label>
+      <label><input type="checkbox" data-layer="hourly" checked> 시간별 정선 등고선</label>
+      <label><input type="checkbox" data-layer="coop" checked> 어촌계 구역</label>
+      <label><input type="checkbox" data-layer="spots" checked> 포인트 핀</label>
+      <div class="sep"></div>
+      <div class="exag">
+        조위 강조 <b id="exagVal">×1.0</b>
+        <input type="range" id="exag" min="1" max="8" step="0.5" value="1">
+        <div style="font-size:10px;color:var(--txt-3);margin-top:3px;line-height:1.5">
+          동해 조차는 30cm 안팎이라 실제 배율(×1)에서는 정선 이동이 작다.
+        </div>
+      </div>
+      </div>
+    </div>
+
+    <div class="legend">
+      <div class="ttl">수심 / 노출</div>
+      <div class="grad"></div>
+      <div class="scale"><span>깊음</span><span>골든존</span><span>노출</span></div>
+      <div class="items">
+        <div class="it"><span class="sw" style="background:#78ffeb"></span>현재 물가(정선)</div>
+        <div class="it"><span class="sw" style="background:rgba(255,232,150,.8)"></span>±1시간 정선</div>
+        <div class="it"><span class="sw" style="background:rgba(140,210,255,.5)"></span>시간별 정선</div>
+        <div class="it"><span class="sw" style="background:#ff5470"></span>어촌계 채취 금지</div>
+        <div class="it"><span class="sw" style="background:#ffb020"></span>어촌계 조건부</div>
+        <div class="it"><span class="sw" style="background:#3ddc97"></span>어촌계 개방</div>
+      </div>
+    </div>
+
+    <div class="map-note" id="mapNote"></div>
+    <div class="tip" id="tip"></div>
+  </section>
+
+  <!-- ─────────────────────────────────────────────── 상세 -->
+  <section id="detail">
+    <div class="dt-head">
+      <button class="close" id="dtClose">×</button>
+      <div class="sg" id="dtSigungu"></div>
+      <h2 id="dtName"></h2>
+      <div class="sm" id="dtSummary"></div>
+    </div>
+    <div class="dt-body" id="dtBody"></div>
+  </section>
+
+  <!-- ─────────────────────────────────────────────── 스크러버 -->
+  <footer>
+    <div class="now-box">
+      <div class="tm" id="nowTime">–</div>
+      <div class="dt" id="nowDate">–</div>
+      <div class="lv" id="nowLevel">–</div>
+    </div>
+    <div class="scrub"><canvas id="tideCanvas"></canvas></div>
+    <div class="play-box">
+      <button id="playBtn">▶ 하루 재생</button>
+      <button id="nextGolden">⏭ 다음 골든타임</button>
+      <button id="nowBtn">⏱ 지금</button>
+    </div>
+  </footer>
+
+</div>
+
+<script src="js/tide.js"></script>
+<script src="js/field.js"></script>
+<script src="js/data.js"></script>
+<script src="js/providers.js"></script>
+<script src="js/score.js"></script>
+<script src="js/map.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
