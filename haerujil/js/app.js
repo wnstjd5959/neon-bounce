@@ -242,6 +242,13 @@
     [].forEach.call(document.querySelectorAll('.course'), function (el) {
       el.addEventListener('click', function () {
         const c = DATA.COURSES.filter(function (x) { return x.id === el.dataset.course; })[0];
+        const first = DATA.spotById(c.stops[0]);
+        // 지역 필터가 코스와 다르면 코스 쪽으로 맞춰준다.
+        // (안 그러면 목록에 없는 포인트가 선택돼 사이드바와 상세가 어긋난다)
+        if (first && st.sigungu !== 'all' && first.sigungu !== st.sigungu) {
+          st.sigungu = first.sigungu;
+          $('#sigunguSel').value = first.sigungu;
+        }
         selectSpot(c.stops[0], true);
       });
     });
@@ -272,7 +279,9 @@
         + '<div class="num" style="color:' + r.grade.color + '">' + r.total + '</div>'
         + '<div class="rt"><div class="gr" style="color:' + r.grade.color + '">'
         + r.grade.grade + ' · ' + r.grade.label + '</div>'
-        + '<div class="ms">' + r.grade.msg + '</div></div></div>';
+        + '<div class="ms">' + r.grade.msg + '</div>'
+        + '<div class="demo-tag">샘플 기상 데이터 기준 · 실제 예보 아님</div>'
+        + '</div></div>';
 
       html += '<div class="card"><h3>지표 분해 <span class="tag">'
         + hm(st.now) + ' 기준</span></h3><div class="bars">';
@@ -710,6 +719,46 @@
   }
   function hideTip() { $('#tip').style.display = 'none'; }
 
+  /* ------------------------------------------------------------ 진입 고지 */
+
+  /**
+   * 공개 배포용 데모 고지.
+   * 첫 방문에 한 번 강제 노출하고, 이후에는 헤더 칩으로 언제든 다시 열 수 있다.
+   * localStorage 는 시크릿 창·차단 환경에서 throw 하므로 전부 감싼다.
+   */
+  const GATE_KEY = 'muldaegil.gate.v1';
+
+  function gateSeen() {
+    try { return localStorage.getItem(GATE_KEY) === 'ok'; } catch (e) { return false; }
+  }
+  function markGateSeen() {
+    try { localStorage.setItem(GATE_KEY, 'ok'); } catch (e) { /* 저장 실패해도 동작엔 지장 없음 */ }
+  }
+
+  function openGate() {
+    const el = $('#gate');
+    el.hidden = false;
+    // 뒤쪽 스크롤 잠금 (모바일에서 body 가 스크롤되는 레이아웃이라 필요)
+    document.documentElement.style.overflow = 'hidden';
+    const ok = $('#gateOk');
+    if (ok) ok.focus();
+  }
+
+  function closeGate() {
+    $('#gate').hidden = true;
+    document.documentElement.style.overflow = '';
+    markGateSeen();
+  }
+
+  function bindGate() {
+    $('#gateOk').addEventListener('click', closeGate);
+    $('#demoChip').addEventListener('click', openGate);
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !$('#gate').hidden) closeGate();
+    });
+    if (!gateSeen()) openGate();
+  }
+
   /* ---------------------------------------------------------------- 루프 */
 
   function loop(ts) {
@@ -749,6 +798,7 @@
     $('#srcLabel').textContent = Providers.tide.label + ' + ' + Providers.weather.label;
 
     bind();
+    bindGate();
     setMode('wide');
     load().then(function () {
       renderAll();
